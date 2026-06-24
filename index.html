@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="theme-color" content="#0D1B2A"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="Mi Plan Fit"/>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="apple-touch-icon" href="icon-192.svg"/>
+  <title>Mi Plan Fit – Transformación 56</title>
+  <style>
+    /* ── TOKENS ─────────────────────────────────────────────────── */
+    :root {
+      --bg:       #0D1B2A;
+      --surface:  #152234;
+      --card:     #1C2E42;
+      --border:   #253C55;
+      --teal:     #1ABC9C;
+      --teal-dim: #0e8a6e;
+      --blue:     #1B4F72;
+      --amber:    #E67E22;
+      --red:      #E74C3C;
+      --green:    #27AE60;
+      --purple:   #8E44AD;
+      --white:    #F0F8FF;
+      --muted:    #8FAFC8;
+      --radius:   14px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bot: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--white);
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    /* ── SPLASH ─────────────────────────────────────────────────── */
+    #splash {
+      position: fixed; inset: 0; z-index: 999;
+      background: var(--bg);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+      transition: opacity .4s;
+    }
+    #splash.hide { opacity: 0; pointer-events: none; }
+    #splash .logo { font-size: 64px; }
+    #splash h1 { font-size: 24px; font-weight: 800; color: var(--teal); letter-spacing: 1px; }
+    #splash p  { font-size: 14px; color: var(--muted); }
+    .spinner {
+      width: 36px; height: 36px; border: 3px solid var(--border);
+      border-top-color: var(--teal); border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── LAYOUT ─────────────────────────────────────────────────── */
+    #app { display: flex; flex-direction: column; min-height: 100dvh; }
+
+    /* ── TOPBAR ─────────────────────────────────────────────────── */
+    #topbar {
+      position: sticky; top: 0; z-index: 100;
+      padding: calc(var(--safe-top) + 10px) 16px 10px;
+      background: linear-gradient(180deg, #0a1520 0%, var(--bg) 100%);
+      backdrop-filter: blur(10px);
+      display: flex; align-items: center; gap: 10px;
+    }
+    #topbar .icon { font-size: 22px; }
+    #topbar h2 { font-size: 17px; font-weight: 700; color: var(--teal); flex: 1; }
+    #topbar .day-badge {
+      background: var(--teal); color: var(--bg);
+      font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 20px;
+    }
+
+    /* ── NAV ─────────────────────────────────────────────────────── */
+    #nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+      padding-bottom: var(--safe-bot);
+      background: #0a1520;
+      border-top: 1px solid var(--border);
+      display: flex;
+    }
+    .nav-btn {
+      flex: 1; border: none; background: none; cursor: pointer;
+      padding: 10px 4px 8px; display: flex; flex-direction: column;
+      align-items: center; gap: 3px; transition: color .2s;
+      color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .3px;
+    }
+    .nav-btn .ni { font-size: 20px; transition: transform .2s; }
+    .nav-btn.active { color: var(--teal); }
+    .nav-btn.active .ni { transform: scale(1.15); }
+
+    /* ── PAGES ───────────────────────────────────────────────────── */
+    .page { display: none; flex-direction: column; flex: 1; padding-bottom: calc(70px + var(--safe-bot)); }
+    .page.active { display: flex; }
+
+    /* ── SCROLL AREA ──────────────────────────────────────────────── */
+    .scroll { overflow-y: auto; flex: 1; padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; }
+
+    /* ── SECTION HEADER ───────────────────────────────────────────── */
+    .sec-head {
+      font-size: 11px; font-weight: 800; letter-spacing: 1.5px;
+      color: var(--muted); text-transform: uppercase; padding: 4px 0 2px;
+    }
+
+    /* ── CARD ─────────────────────────────────────────────────────── */
+    .card {
+      background: var(--card); border-radius: var(--radius);
+      border: 1px solid var(--border); overflow: hidden;
+    }
+    .card-head {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 14px; border-bottom: 1px solid var(--border);
+    }
+    .card-head .ico { font-size: 20px; }
+    .card-head h3 { font-size: 14px; font-weight: 700; flex: 1; }
+    .card-head .badge {
+      font-size: 10px; font-weight: 800; padding: 3px 8px;
+      border-radius: 20px; letter-spacing: .5px;
+    }
+    .badge-green  { background: rgba(39,174,96,.2);  color: var(--green); }
+    .badge-amber  { background: rgba(230,126,34,.2); color: var(--amber); }
+    .badge-red    { background: rgba(231,76,60,.2);  color: var(--red); }
+    .badge-teal   { background: rgba(26,188,156,.2); color: var(--teal); }
+    .badge-blue   { background: rgba(27,79,114,.4);  color: #5dade2; }
+
+    /* ── EXERCISE ITEM ────────────────────────────────────────────── */
+    .ex-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,.05);
+      cursor: pointer; transition: background .15s;
+    }
+    .ex-item:last-child { border-bottom: none; }
+    .ex-item:active { background: rgba(255,255,255,.04); }
+    .ex-icon { font-size: 22px; min-width: 32px; text-align: center; }
+    .ex-info { flex: 1; }
+    .ex-name { font-size: 14px; font-weight: 600; color: var(--white); }
+    .ex-detail { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .ex-arrow { color: var(--muted); font-size: 14px; }
+
+    /* ── PROHIBITED ITEM ──────────────────────────────────────────── */
+    .proh-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,.05);
+    }
+    .proh-item:last-child { border-bottom: none; }
+    .proh-x {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--red); display: flex; align-items: center;
+      justify-content: center; font-size: 14px; font-weight: 900; flex-shrink: 0;
+    }
+    .proh-info .proh-name { font-size: 13px; font-weight: 700; color: #ff8a80; }
+    .proh-info .proh-why  { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* ── MODAL ────────────────────────────────────────────────────── */
+    #modal-overlay {
+      display: none; position: fixed; inset: 0; z-index: 500;
+      background: rgba(0,0,0,.75); backdrop-filter: blur(6px);
+      align-items: flex-end; justify-content: center;
+    }
+    #modal-overlay.open { display: flex; }
+    #modal {
+      background: var(--surface); border-radius: 22px 22px 0 0;
+      width: 100%; max-height: 85dvh; overflow-y: auto;
+      padding: 0 0 calc(24px + var(--safe-bot));
+      animation: slideUp .25s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .modal-handle {
+      width: 36px; height: 4px; background: var(--border);
+      border-radius: 2px; margin: 12px auto 0;
+    }
+    .modal-head { padding: 16px 18px 12px; border-bottom: 1px solid var(--border); }
+    .modal-head h2 { font-size: 18px; font-weight: 800; color: var(--teal); }
+    .modal-head p  { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .modal-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+    .modal-row { display: flex; gap: 10px; }
+    .modal-stat {
+      flex: 1; background: var(--card); border-radius: 10px;
+      padding: 10px 12px; border: 1px solid var(--border);
+    }
+    .modal-stat .ms-label { font-size: 10px; color: var(--muted); font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+    .modal-stat .ms-val   { font-size: 16px; font-weight: 800; color: var(--teal); margin-top: 3px; }
+    .modal-section h4 { font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+    .modal-step {
+      display: flex; gap: 10px; padding: 8px 0;
+      border-bottom: 1px solid rgba(255,255,255,.05);
+    }
+    .modal-step:last-child { border-bottom: none; }
+    .step-num {
+      width: 24px; height: 24px; border-radius: 50%;
+      background: var(--teal); color: var(--bg);
+      font-size: 12px; font-weight: 900; display: flex;
+      align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .step-txt { font-size: 13px; color: var(--white); padding-top: 3px; }
+    .modal-close {
+      margin: 8px 18px 0; padding: 14px;
+      background: var(--teal); border: none; border-radius: 12px;
+      color: var(--bg); font-size: 15px; font-weight: 800; cursor: pointer; width: calc(100% - 36px);
+    }
+
+    /* ── WEEKLY CALENDAR ──────────────────────────────────────────── */
+    .week-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr);
+      gap: 6px; padding: 12px 14px;
+    }
+    .day-cell {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      padding: 8px 2px; border-radius: 10px; cursor: pointer;
+      border: 1px solid var(--border); transition: all .2s;
+    }
+    .day-cell.selected { border-color: var(--teal); background: rgba(26,188,156,.1); }
+    .day-cell .dc-label { font-size: 9px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .day-cell .dc-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .day-cell.today .dc-label { color: var(--teal); }
+    .type-cardio  { background: var(--teal); }
+    .type-fuerza  { background: var(--blue); }
+    .type-activo  { background: var(--amber); }
+    .type-descanso { background: var(--border); }
+
+    .day-detail {
+      background: var(--card); border-radius: var(--radius);
+      border: 1px solid var(--border); margin: 0 14px; padding: 14px;
+    }
+    .day-detail h3 { font-size: 16px; font-weight: 800; color: var(--white); }
+    .day-detail .dtype {
+      display: inline-block; font-size: 10px; font-weight: 800;
+      padding: 3px 9px; border-radius: 20px; margin-top: 4px; letter-spacing: .5px;
+    }
+    .day-detail .dinfo { font-size: 13px; color: var(--muted); margin-top: 10px; line-height: 1.7; }
+
+    .ex-list-day { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .ex-pill {
+      background: var(--surface); border-radius: 8px; padding: 8px 12px;
+      font-size: 13px; color: var(--white); border: 1px solid var(--border);
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    /* ── CHECKLIST ────────────────────────────────────────────────── */
+    .check-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 13px 14px; border-bottom: 1px solid rgba(255,255,255,.05);
+      cursor: pointer; transition: background .15s;
+    }
+    .check-item:last-child { border-bottom: none; }
+    .check-item:active { background: rgba(255,255,255,.04); }
+    .check-box {
+      width: 22px; height: 22px; border-radius: 6px;
+      border: 2px solid var(--border); flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .2s; font-size: 13px;
+    }
+    .check-item.done .check-box { background: var(--teal); border-color: var(--teal); }
+    .check-item.done .check-label { text-decoration: line-through; color: var(--muted); }
+    .check-label { font-size: 13px; flex: 1; }
+    .check-progress {
+      background: var(--card); border-radius: 10px; padding: 12px 14px;
+      border: 1px solid var(--border); display: flex; align-items: center; gap: 12px;
+    }
+    .cp-ring {
+      width: 52px; height: 52px; flex-shrink: 0;
+      position: relative; display: flex; align-items: center; justify-content: center;
+    }
+    .cp-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+    .cp-pct { font-size: 14px; font-weight: 800; color: var(--teal); }
+    .cp-info h4 { font-size: 14px; font-weight: 700; }
+    .cp-info p  { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* ── METRICS PAGE ─────────────────────────────────────────────── */
+    .metric-big {
+      background: linear-gradient(135deg, #152234, #1C2E42);
+      border-radius: var(--radius); border: 1px solid var(--border);
+      padding: 18px; text-align: center;
+    }
+    .metric-big .mb-val { font-size: 48px; font-weight: 900; color: var(--teal); line-height: 1; }
+    .metric-big .mb-unit { font-size: 16px; color: var(--muted); }
+    .metric-big .mb-label { font-size: 12px; color: var(--muted); margin-top: 6px; text-transform: uppercase; letter-spacing: 1px; }
+    .metric-big .mb-delta { font-size: 13px; color: var(--green); margin-top: 4px; font-weight: 600; }
+
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .metric-card {
+      background: var(--card); border-radius: 12px; border: 1px solid var(--border);
+      padding: 14px; text-align: center;
+    }
+    .metric-card .mc-val   { font-size: 26px; font-weight: 800; }
+    .metric-card .mc-label { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .metric-card .mc-sub   { font-size: 11px; margin-top: 2px; font-weight: 600; }
+
+    /* ── PROGRESS BAR ─────────────────────────────────────────────── */
+    .prog-wrap { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 14px; }
+    .prog-row { display: flex; justify-content: space-between; margin-bottom: 8px; }
+    .prog-row span { font-size: 13px; color: var(--muted); }
+    .prog-row strong { font-size: 13px; color: var(--white); }
+    .prog-bar { height: 10px; background: var(--surface); border-radius: 5px; overflow: hidden; margin-bottom: 14px; }
+    .prog-fill { height: 100%; border-radius: 5px; background: linear-gradient(90deg, var(--teal-dim), var(--teal)); transition: width .5s ease; }
+
+    /* ── ALERT ────────────────────────────────────────────────────── */
+    .alert-card {
+      background: rgba(231,76,60,.08); border: 1px solid rgba(231,76,60,.3);
+      border-radius: var(--radius); padding: 14px;
+    }
+    .alert-card h4 { font-size: 13px; font-weight: 800; color: var(--red); margin-bottom: 8px; }
+    .alert-item {
+      display: flex; gap: 8px; padding: 6px 0;
+      border-bottom: 1px solid rgba(231,76,60,.1); font-size: 13px; color: #ffcdd2;
+    }
+    .alert-item:last-child { border-bottom: none; }
+
+    /* ── PULSE ANIM ───────────────────────────────────────────────── */
+    @keyframes pulse { 0%,100%{ opacity:1; } 50%{ opacity:.5; } }
+    .pulse { animation: pulse 2s ease infinite; }
+
+    /* ── INPUT ────────────────────────────────────────────────────── */
+    .input-row { display: flex; gap: 8px; align-items: center; padding: 10px 14px; }
+    .input-row input {
+      flex: 1; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; color: var(--white); font-size: 15px;
+    }
+    .input-row input::placeholder { color: var(--muted); }
+    .input-row button {
+      background: var(--teal); border: none; border-radius: 10px;
+      padding: 10px 16px; color: var(--bg); font-weight: 800; font-size: 14px; cursor: pointer;
+    }
+
+    /* ── HISTORY ──────────────────────────────────────────────────── */
+    .history-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,.05);
+      font-size: 13px;
+    }
+    .history-item:last-child { border-bottom: none; }
+    .h-date { color: var(--muted); }
+    .h-val  { font-weight: 700; color: var(--teal); }
+    .h-delta { font-size: 12px; }
+
+    /* ── INSTALL BANNER ───────────────────────────────────────────── */
+    #install-banner {
+      display: none; position: fixed; top: calc(var(--safe-top) + 60px);
+      left: 12px; right: 12px; z-index: 200;
+      background: var(--teal); color: var(--bg);
+      border-radius: 14px; padding: 12px 14px;
+      display: none; flex-direction: column; gap: 8px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.4);
+    }
+    #install-banner.show { display: flex; }
+    #install-banner p { font-size: 13px; font-weight: 700; }
+    #install-banner small { font-size: 11px; opacity: .8; }
+    .ib-btns { display: flex; gap: 8px; }
+    .ib-btns button { border: none; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; flex: 1; }
+    #ib-install { background: var(--bg); color: var(--teal); }
+    #ib-dismiss { background: rgba(0,0,0,.2); color: var(--bg); }
+  </style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="logo">💪</div>
+  <h1>MI PLAN FIT</h1>
+  <p>Transformación 56 — Programa personalizado</p>
+  <div class="spinner"></div>
+</div>
+
+<!-- INSTALL BANNER -->
+<div id="install-banner">
+  <p>📲 Instala esta app en tu teléfono</p>
+  <small>Acceso rápido desde tu pantalla de inicio</small>
+  <div class="ib-btns">
+    <button id="ib-install">Instalar</button>
+    <button id="ib-dismiss">Ahora no</button>
+  </div>
+</div>
+
+<div id="app">
+  <!-- TOP BAR -->
+  <div id="topbar">
+    <span class="icon">💪</span>
+    <h2 id="topbar-title">MI PLAN FIT</h2>
+    <span class="day-badge" id="today-badge">HOY</span>
+  </div>
+
+  <!-- ═══════════ PAGE: HOY ═══════════ -->
+  <div class="page active" id="page-hoy">
+    <div class="scroll">
+
+      <div class="check-progress" id="today-progress">
+        <div class="cp-ring">
+          <svg viewBox="0 0 52 52" width="52" height="52">
+            <circle cx="26" cy="26" r="22" fill="none" stroke="#253C55" stroke-width="4"/>
+            <circle id="ring-circle" cx="26" cy="26" r="22" fill="none" stroke="#1ABC9C"
+              stroke-width="4" stroke-linecap="round"
+              stroke-dasharray="138.2" stroke-dashoffset="138.2"/>
+          </svg>
+          <span class="cp-pct" id="ring-pct">0%</span>
+        </div>
+        <div class="cp-info">
+          <h4>Hábitos de hoy</h4>
+          <p id="check-status">Completa tu checklist diario</p>
+        </div>
+      </div>
+
+      <!-- Day workout -->
+      <div id="today-workout" class="card">
+        <div class="card-head">
+          <span class="ico" id="tw-ico">🏃</span>
+          <h3 id="tw-title">Entrenamiento de hoy</h3>
+          <span class="badge badge-teal" id="tw-type">CARDIO</span>
+        </div>
+        <div id="tw-content" style="padding:14px; font-size:13px; color:var(--muted); line-height:1.7;"></div>
+      </div>
+
+      <!-- Alerts card -->
+      <div class="alert-card">
+        <h4>🚨 DETENER si sientes:</h4>
+        <div class="alert-item">🔴 Dolor o presión en el pecho</div>
+        <div class="alert-item">🔴 Mareo o visión borrosa</div>
+        <div class="alert-item">🔴 CUALQUIER dolor en hombro derecho</div>
+        <div class="alert-item">🔴 FC > 130 bpm o PA > 160/100</div>
+      </div>
+
+      <!-- Quick stats -->
+      <div class="sec-head">Tus métricas</div>
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="mc-val" style="color:var(--teal)" id="q-peso">94</div>
+          <div class="mc-label">kg actuales</div>
+          <div class="mc-sub" style="color:var(--green)">Meta: 79 kg</div>
+        </div>
+        <div class="metric-card">
+          <div class="mc-val" style="color:var(--blue)">105</div>
+          <div class="mc-label">cm cintura</div>
+          <div class="mc-sub" style="color:var(--green)">Meta: 88 cm</div>
+        </div>
+        <div class="metric-card">
+          <div class="mc-val" style="color:var(--amber)" id="q-imc">31.8</div>
+          <div class="mc-label">IMC actual</div>
+          <div class="mc-sub" style="color:var(--amber)">Obesidad I</div>
+        </div>
+        <div class="metric-card">
+          <div class="mc-val" style="color:var(--purple)">6</div>
+          <div class="mc-label">meses programa</div>
+          <div class="mc-sub" style="color:var(--muted)">24 semanas</div>
+        </div>
+      </div>
+
+      <!-- FC target -->
+      <div class="card">
+        <div class="card-head">
+          <span class="ico pulse">❤️</span>
+          <h3>Zona de FC Objetivo</h3>
+          <span class="badge badge-teal">HOY</span>
+        </div>
+        <div style="padding:14px; display:flex; gap:14px;">
+          <div style="flex:1; text-align:center;">
+            <div style="font-size:32px; font-weight:900; color:var(--teal)">97</div>
+            <div style="font-size:11px; color:var(--muted)">bpm MÍNIMO</div>
+          </div>
+          <div style="flex:1; text-align:center; border-left:1px solid var(--border);">
+            <div style="font-size:32px; font-weight:900; color:var(--amber)">114</div>
+            <div style="font-size:11px; color:var(--muted)">bpm MÁXIMO</div>
+          </div>
+          <div style="flex:1; text-align:center; border-left:1px solid var(--border);">
+            <div style="font-size:32px; font-weight:900; color:var(--red)">130</div>
+            <div style="font-size:11px; color:var(--muted)">bpm PARAR</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════ PAGE: EJERCICIOS ═══════════ -->
+  <div class="page" id="page-ejercicios">
+    <div class="scroll">
+
+      <div class="sec-head">✅ CARDIO PERMITIDO</div>
+      <div class="card">
+        <div id="cardio-list"></div>
+      </div>
+
+      <div class="sec-head">✅ FUERZA Y CORE SEGUROS</div>
+      <div class="card">
+        <div id="fuerza-list"></div>
+      </div>
+
+      <div class="sec-head">⚠️ CON PRECAUCIÓN</div>
+      <div class="card">
+        <div id="precaucion-list"></div>
+      </div>
+
+      <div class="sec-head">❌ ESTRICTAMENTE PROHIBIDOS</div>
+      <div class="alert-card">
+        <h4>🚨 Riesgo de rotura total en hombro derecho</h4>
+        <div id="prohib-list"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════ PAGE: SEMANA ═══════════ -->
+  <div class="page" id="page-semana">
+    <div class="scroll">
+
+      <div class="sec-head">Selecciona un día</div>
+      <div class="week-grid" id="week-grid"></div>
+
+      <div class="day-detail" id="day-detail">
+        <h3 id="dd-title">Lunes</h3>
+        <span class="dtype badge-teal" id="dd-type">CARDIO</span>
+        <div class="dinfo" id="dd-info"></div>
+        <div class="ex-list-day" id="dd-exlist"></div>
+      </div>
+
+      <div class="sec-head">Fases del programa</div>
+      <div class="card">
+        <div id="phases-list"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════ PAGE: CHECKLIST ═══════════ -->
+  <div class="page" id="page-check">
+    <div class="scroll">
+
+      <div class="check-progress" style="margin-bottom:4px">
+        <div class="cp-ring">
+          <svg viewBox="0 0 52 52" width="52" height="52">
+            <circle cx="26" cy="26" r="22" fill="none" stroke="#253C55" stroke-width="4"/>
+            <circle id="ring2" cx="26" cy="26" r="22" fill="none" stroke="#1ABC9C"
+              stroke-width="4" stroke-linecap="round"
+              stroke-dasharray="138.2" stroke-dashoffset="138.2"/>
+          </svg>
+          <span class="cp-pct" id="ring2-pct">0%</span>
+        </div>
+        <div class="cp-info">
+          <h4>Progreso de hoy</h4>
+          <p id="check2-status">Completa tus hábitos diarios</p>
+        </div>
+      </div>
+
+      <div class="sec-head">🌅 MAÑANA</div>
+      <div class="card" id="check-morning"></div>
+
+      <div class="sec-head">☀️ TARDE / EJERCICIO</div>
+      <div class="card" id="check-afternoon"></div>
+
+      <div class="sec-head">🌙 NOCHE</div>
+      <div class="card" id="check-evening"></div>
+
+      <button onclick="resetChecks()" style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;color:var(--muted);font-size:13px;cursor:pointer;margin-top:4px;">
+        🔄 Reiniciar checklist
+      </button>
+
+    </div>
+  </div>
+
+  <!-- ═══════════ PAGE: PROGRESO ═══════════ -->
+  <div class="page" id="page-progreso">
+    <div class="scroll">
+
+      <div class="sec-head">Registra tu peso hoy</div>
+      <div class="input-row">
+        <input type="number" id="peso-input" placeholder="ej: 93.5" step="0.1" min="50" max="200"/>
+        <button onclick="saveWeight()">Guardar</button>
+      </div>
+
+      <div class="metric-big">
+        <div class="mb-val" id="curr-peso">94</div>
+        <div class="mb-unit">kg</div>
+        <div class="mb-label">Peso actual</div>
+        <div class="mb-delta" id="peso-delta">Meta: 79 kg · Faltan 15 kg</div>
+      </div>
+
+      <div class="prog-wrap">
+        <div class="prog-row">
+          <span>Peso inicial</span><strong>94 kg</strong>
+        </div>
+        <div class="prog-bar">
+          <div class="prog-fill" id="peso-bar" style="width:0%"></div>
+        </div>
+        <div class="prog-row">
+          <span>Cintura inicial</span><strong>105 cm</strong>
+        </div>
+        <div class="prog-bar">
+          <div class="prog-fill" id="cintura-bar" style="width:0%; background: linear-gradient(90deg, #1B4F72, #5DADE2);"></div>
+        </div>
+      </div>
+
+      <div class="sec-head">Historial de peso</div>
+      <div class="card" id="weight-history">
+        <div style="padding:16px; text-align:center; color:var(--muted); font-size:13px;">
+          Aún no hay registros. ¡Empieza hoy!
+        </div>
+      </div>
+
+      <div class="sec-head">Suplementos recomendados</div>
+      <div class="card">
+        <div class="ex-item"><span class="ex-icon">🐟</span><div class="ex-info"><div class="ex-name">Omega-3</div><div class="ex-detail">2g/día · Reduce inflamación · Hígado graso</div></div><span class="badge badge-green">✓ OK</span></div>
+        <div class="ex-item"><span class="ex-icon">💊</span><div class="ex-info"><div class="ex-name">Magnesio</div><div class="ex-detail">400mg/noche · Sueño + PA</div></div><span class="badge badge-green">✓ OK</span></div>
+        <div class="ex-item"><span class="ex-icon">☀️</span><div class="ex-info"><div class="ex-name">Vitamina D3</div><div class="ex-detail">2000 UI/día · Testosterona + metabolismo</div></div><span class="badge badge-green">✓ OK</span></div>
+        <div class="ex-item"><span class="ex-icon">🥛</span><div class="ex-info"><div class="ex-name">Proteína Whey</div><div class="ex-detail">25g post-ejercicio · Recuperación</div></div><span class="badge badge-green">✓ OK</span></div>
+        <div class="ex-item"><span class="ex-icon">🌿</span><div class="ex-info"><div class="ex-name">Berberina</div><div class="ex-detail">500mg x2/día · Prediabetes</div></div><span class="badge badge-green">✓ OK</span></div>
+        <div class="ex-item"><span class="ex-icon">⚠️</span><div class="ex-info"><div class="ex-name" style="color:var(--red)">Creatina</div><div class="ex-detail">CONTRAINDICADO · Eleva PA</div></div><span class="badge badge-red">❌ NO</span></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav id="nav">
+    <button class="nav-btn active" onclick="goPage('hoy',this)">
+      <span class="ni">🏠</span>HOY
+    </button>
+    <button class="nav-btn" onclick="goPage('ejercicios',this)">
+      <span class="ni">🏋️</span>EJERC.
+    </button>
+    <button class="nav-btn" onclick="goPage('semana',this)">
+      <span class="ni">📅</span>SEMANA
+    </button>
+    <button class="nav-btn" onclick="goPage('check',this)">
+      <span class="ni">✅</span>CHECK
+    </button>
+    <button class="nav-btn" onclick="goPage('progreso',this)">
+      <span class="ni">📊</span>PROGRESO
+    </button>
+  </nav>
+</div>
+
+<!-- EXERCISE MODAL -->
+<div id="modal-overlay" onclick="closeModal(event)">
+  <div id="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-head">
+      <h2 id="modal-title"></h2>
+      <p id="modal-subtitle"></p>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <button class="modal-close" onclick="closeModal()">Cerrar</button>
+  </div>
+</div>
+
+<script>
+/* ─── DATA ─────────────────────────────────────────────────────── */
+const WEEK = [
+  {
+    day:"LUN", name:"Lunes", type:"cardio", color:"teal",
+    title:"Cardio — Caminadora",
+    info:"Frecuencia cardíaca objetivo: 97-114 bpm. Hidratación: 500ml.",
+    exs:["🚶 Calentamiento 10 min: marcha lenta","🏃 Caminadora 35 min · 4.5 km/h · inclinación 7%","❄️ Enfriamiento 5 min: caminar lento","🧘 Estiramientos: cuádriceps, isquios, gemelos"]
+  },
+  {
+    day:"MAR", name:"Martes", type:"fuerza", color:"blue",
+    title:"Fuerza — Core + Espalda Baja",
+    info:"Ejercicios sin carga en hombro derecho. Respiración controlada.",
+    exs:["🌡️ Calentamiento 10 min: marcha estacionaria","🐦 Bird dog modificado: 3×10 c/lado","🍑 Puente de glúteos: 3×15","💪 Contracción abdominal isométrica: 3×30s","🪑 Sentarse y levantarse de silla: 3×12","🧘 Estiramientos 10 min"]
+  },
+  {
+    day:"MIÉ", name:"Miércoles", type:"cardio", color:"teal",
+    title:"Cardio — Bicicleta Estática",
+    info:"FC objetivo: 100-114 bpm. Resistencia nivel 4-5/10.",
+    exs:["🌡️ Calentamiento 5 min: pedaleo suave","🚴 Bicicleta estática 40 min · resist. 4-5/10","📊 Intervalos suaves: 3 min moderado + 1 min suave","❄️ Enfriamiento 5 min","🧘 Estiramientos de piernas"]
+  },
+  {
+    day:"JUE", name:"Jueves", type:"fuerza", color:"blue",
+    title:"Fuerza — Piernas",
+    info:"Músculos grandes = más quema de grasa. Control en todo momento.",
+    exs:["🌡️ Calentamiento 10 min","🪑 Sentadilla con silla: 3×12 (lento bajando)","📦 Step bajo 20cm: 3×10 c/pierna","🦶 Elevación de talones: 3×15","🦵 Marcha estacionaria con rodillas altas: 3×1min","🧘 Estiramientos finales"]
+  },
+  {
+    day:"VIE", name:"Viernes", type:"cardio", color:"teal",
+    title:"Cardio — Caminata al Aire Libre",
+    info:"Terreno plano. Ritmo conversacional. Disfrutar el proceso.",
+    exs:["🌳 Caminata exterior 45 min","📏 Terreno plano, sin cuestas pronunciadas","🗣️ Ritmo conversacional (puedes hablar sin ahogarte)","🌬️ Respiración nasal si es posible","💧 Llevar agua"]
+  },
+  {
+    day:"SÁB", name:"Sábado", type:"activo", color:"amber",
+    title:"Día Activo — Caminata Suave",
+    info:"Recuperación activa. Intensidad baja. Movimiento sin estrés.",
+    exs:["🚶 Caminata suave 30 min","🧘 Estiramientos de cuerpo completo 15 min","🌬️ Respiración abdominal profunda 10 min","💆 Descanso mental: sin teléfono si es posible"]
+  },
+  {
+    day:"DOM", name:"Domingo", type:"descanso", color:"border",
+    title:"Descanso — Recuperación",
+    info:"El músculo crece y la grasa se quema en el descanso. ¡Es parte del plan!",
+    exs:["😴 Dormir 7-8 horas (fundamental)","🚿 Ducha fría/caliente alterna (circulación)","📖 Leer / actividades relajantes","🥗 Alimentación limpia: sin trampa en descanso","💧 2.5-3 litros de agua"]
+  }
+];
+
+const CARDIO = [
+  { icon:"🚶", name:"Caminadora", detail:"30-45 min · 4-5 km/h · inclinación 5-10%", steps:[
+    "Calentar 5 min a 3 km/h, sin inclinación","Subir a 4-5 km/h con inclinación 5-10%","Mantener FC 97-114 bpm durante todo el ejercicio","Enfriamiento 5 min: reducir velocidad gradualmente","Estirar cuádriceps e isquios al terminar"
+  ], sets:"30-45 min", rest:"—", note:"Monitorear PA antes y después"},
+  { icon:"🚴", name:"Bicicleta Estática", detail:"30-40 min · resistencia 4-5/10", steps:[
+    "Ajustar silla al nivel de la cadera","Iniciar 5 min suave: resistencia 2/10","Subir a resistencia 4-5/10 durante 30 min","Puede hacer 3 min fuerte + 1 min suave (intervalos)","Bajar resistencia últimos 5 min"
+  ], sets:"30-40 min", rest:"—", note:"Brazos relajados si hay opción de manillar fijo"},
+  { icon:"🌳", name:"Caminata al Aire Libre", detail:"40-60 min · terreno plano", steps:[
+    "Elegir ruta plana (parque, avenida)","Ritmo conversacional: puedes hablar sin ahogarte","Hidratación: sorbo de agua cada 15 min","Si hay cuesta: reducir paso, no detenerse","Llevar teléfono para medir pasos (meta 8.000/día)"
+  ], sets:"40-60 min", rest:"—", note:"Calzado cómodo, evitar superficies irregulares"}
+];
+
+const FUERZA = [
+  { icon:"🪑", name:"Sentarse y levantarse de silla", detail:"3 series × 12 reps", steps:[
+    "Sentarse completamente en la silla","Inclinar levemente el torso hacia adelante","Empujar con los talones para levantarse","Sin ayuda de brazos (si es posible)","Bajar lentamente: 3 segundos bajando"
+  ], sets:"3×12", rest:"60s", note:"Si duele la rodilla: reducir profundidad"},
+  { icon:"📦", name:"Step bajo (20 cm)", detail:"3×10 repeticiones por pierna", steps:[
+    "Usar escalón de 20 cm máximo","Subir con pierna derecha, luego izquierda","Bajar con cuidado, una pierna a la vez","Mantener rodilla alineada con el pie","Manos en pared si necesita equilibrio"
+  ], sets:"3×10 c/pierna", rest:"60s", note:"Usar apoyo de pared si necesita estabilidad"},
+  { icon:"🦶", name:"Elevación de talones", detail:"3 series × 15 reps", steps:[
+    "Pararse con pies al ancho de hombros","Apoyar mano izquierda en pared para equilibrio","Subir lentamente en puntas de pie (2s subiendo)","Mantener 1 segundo arriba","Bajar lentamente (3s bajando)"
+  ], sets:"3×15", rest:"45s", note:"Sin presión en hombro derecho"},
+  { icon:"🐦", name:"Bird Dog Modificado", detail:"3×10 repeticiones por lado", steps:[
+    "Posición en cuatro puntos (rodillas y manos)","Extender brazo IZQUIERDO al frente","Simultáneamente extender pierna derecha atrás","Mantener espalda recta, core activo","Sostener 3s, volver al centro","NO extender el brazo derecho"
+  ], sets:"3×10 c/lado", rest:"60s", note:"⚠️ Solo extender brazo IZQUIERDO"},
+  { icon:"💪", name:"Contracción Abdominal Isométrica", detail:"3 series × 30 segundos", steps:[
+    "Sentado o acostado boca arriba","Contraer abdomen como 'hundiendo el ombligo'","Respirar normalmente durante la contracción","Mantener 30 segundos","Descansar 15s entre series"
+  ], sets:"3×30s", rest:"15s", note:"No contener la respiración"},
+  { icon:"🍑", name:"Puente de Glúteos", detail:"3 series × 15 reps", steps:[
+    "Acostarse boca arriba, rodillas dobladas","Pies apoyados en el piso, separados al ancho de cadera","Empujar talones contra el piso","Elevar caderas hasta alinear con rodillas","Apretar glúteos arriba 2 segundos","Bajar lentamente"
+  ], sets:"3×15", rest:"60s", note:"Excelente para glúteos sin cargar el hombro"},
+  { icon:"🚶", name:"Marcha Estacionaria", detail:"2 minutos × 3 series", steps:[
+    "Pararse derecho, hombros relajados","Levantar rodillas al nivel de la cadera","Mover brazos alternados (solo brazo izquierdo con fuerza)","Ritmo moderado, respiración controlada","Aumentar velocidad si se siente cómodo"
+  ], sets:"2 min × 3", rest:"30s", note:"Calentamiento ideal antes de otros ejercicios"}
+];
+
+const PRECAUCION = [
+  { icon:"🏊", name:"Natación", detail:"Solo braceo que no eleve hombro derecho", steps:["Estilo: solo crol con apoyo o espalda","Evitar mariposa y braza abierta","Consultar con fisioterapeuta antes de iniciar","Iniciar con 15 min y evaluar respuesta"]},
+  { icon:"⚙️", name:"Elíptica", detail:"Brazos FIJOS, no usar palancas", steps:["Usar modelos con manillar fijo (sin palancas)","Apoyar manos suavemente, sin empujar","30-40 min a intensidad moderada","Excelente si no hay dolor en hombro"]},
+  { icon:"💪", name:"Mancuernas (solo izquierdo)", detail:"Máximo 5 kg · solo hombro izquierdo", steps:["Solo para el brazo izquierdo","Ejercicios de curl, extensión de codo","Máximo 5 kg inicialmente","El hombro derecho: CERO carga"]},
+];
+
+const PROHIBIDOS = [
+  { name:"Press Militar", why:"Eleva peso sobre la cabeza — rotura total del tendón" },
+  { name:"Flexiones / Lagartijas", why:"Carga directa en el supraespinoso ya roto" },
+  { name:"Dominadas", why:"Tracción extrema del manguito rotador" },
+  { name:"Burpees", why:"Impacto + carga en hombro + riesgo cardíaco" },
+  { name:"Fondos (Dips)", why:"Extensión posterior extrema del hombro lesionado" },
+  { name:"Pesas sobre los hombros", why:"Cualquier overhead = peligro máximo" },
+  { name:"Ejercicios Explosivos / Saltos", why:"Pliometría contraindicada con hipertensión" },
+  { name:"Remo con mancuerna (derecho)", why:"Rotación interna que estresa el supraespinoso" },
+];
+
+const PHASES = [
+  { weeks:"Semanas 1-2", title:"Adaptación", desc:"30 min cardio suave, cargas mínimas. El cuerpo aprende los movimientos.", color:"teal" },
+  { weeks:"Semanas 3-6", title:"Progresión", desc:"40 min cardio, añadir ejercicios de fuerza. Aumentar intensidad gradual.", color:"blue" },
+  { weeks:"Semanas 7-12", title:"Consolidación", desc:"45 min, más variedad de ejercicios. El cuerpo empieza a cambiar visiblemente.", color:"amber" },
+  { weeks:"Semanas 13-24", title:"Optimización", desc:"Máxima eficiencia metabólica. Pérdida de grasa acelerada.", color:"green" },
+];
+
+const CHECKS = {
+  morning: [
+    "Tomar 500ml de agua al despertar",
+    "Medir y registrar peso (en ayunas)",
+    "Tomar medicación para hipertensión",
+    "Desayuno proteico antes de las 8:00 AM",
+    "10 min de respiración o meditación",
+    "Revisar el plan de ejercicio del día",
+  ],
+  afternoon: [
+    "Medir presión arterial antes del ejercicio",
+    "Calentamiento 10 min (siempre, sin excepción)",
+    "Completar ejercicio según rutina del día",
+    "Mantener FC dentro del rango objetivo (97-114)",
+    "Enfriamiento 5-10 min post ejercicio",
+    "Hidratación: 500ml durante el ejercicio",
+  ],
+  evening: [
+    "Cena liviana antes de las 7:30 PM",
+    "Anotar alimentos consumidos hoy",
+    "7-8 horas de sueño (fundamental)",
+    "Sin pantallas 1 hora antes de dormir",
+    "Medir cintura (solo los lunes)",
+    "Registrar progreso en el diario",
+  ]
+};
+
+/* ─── STATE ─────────────────────────────────────────────────────── */
+let deferredPrompt = null;
+let checkState = JSON.parse(localStorage.getItem('checks_'+todayKey()) || '{}');
+let weightHistory = JSON.parse(localStorage.getItem('weightHistory') || '[]');
+let currentPeso = weightHistory.length ? weightHistory[weightHistory.length-1].val : 94;
+
+function todayKey() {
+  const d = new Date(); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+/* ─── NAVIGATION ─────────────────────────────────────────────────── */
+function goPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+  const titles = { hoy:'MI PLAN FIT', ejercicios:'EJERCICIOS', semana:'SEMANA', check:'CHECKLIST', progreso:'PROGRESO' };
+  document.getElementById('topbar-title').textContent = titles[id] || 'MI PLAN FIT';
+}
+
+/* ─── MODAL ───────────────────────────────────────────────────────── */
+function openModal(ex) {
+  document.getElementById('modal-title').textContent = ex.icon + ' ' + ex.name;
+  document.getElementById('modal-subtitle').textContent = ex.detail;
+  let html = '';
+  if (ex.sets) {
+    html += `<div class="modal-row">
+      <div class="modal-stat"><div class="ms-label">Series/Tiempo</div><div class="ms-val">${ex.sets}</div></div>
+      <div class="modal-stat"><div class="ms-label">Descanso</div><div class="ms-val">${ex.rest||'—'}</div></div>
+    </div>`;
+  }
+  if (ex.note) {
+    html += `<div style="background:rgba(26,188,156,.08);border:1px solid rgba(26,188,156,.2);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--teal);">⚡ ${ex.note}</div>`;
+  }
+  if (ex.steps && ex.steps.length) {
+    html += `<div class="modal-section"><h4>Cómo hacerlo</h4>`;
+    ex.steps.forEach((s,i) => {
+      html += `<div class="modal-step"><div class="step-num">${i+1}</div><div class="step-txt">${s}</div></div>`;
+    });
+    html += '</div>';
+  }
+  document.getElementById('modal-body').innerHTML = html;
+  document.getElementById('modal-overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('modal-overlay')) return;
+  document.getElementById('modal-overlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+/* ─── BUILD EXERCISE LISTS ───────────────────────────────────────── */
+function buildExList(containerId, items, badge, badgeClass) {
+  const c = document.getElementById(containerId);
+  c.innerHTML = items.map(ex => `
+    <div class="ex-item" onclick='openModal(${JSON.stringify(ex)})'>
+      <span class="ex-icon">${ex.icon}</span>
+      <div class="ex-info">
+        <div class="ex-name">${ex.name}</div>
+        <div class="ex-detail">${ex.detail}</div>
+      </div>
+      <span class="badge ${badgeClass}">${badge}</span>
+    </div>
+  `).join('');
+}
+
+function buildProhibList() {
+  const c = document.getElementById('prohib-list');
+  c.innerHTML = PROHIBIDOS.map(p => `
+    <div class="proh-item">
+      <div class="proh-x">✕</div>
+      <div class="proh-info">
+        <div class="proh-name">${p.name}</div>
+        <div class="proh-why">${p.why}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ─── WEEK GRID ──────────────────────────────────────────────────── */
+let selectedDay = new Date().getDay(); // 0=sun
+// Convert to our array index (0=mon)
+selectedDay = selectedDay === 0 ? 6 : selectedDay - 1;
+
+function buildWeekGrid() {
+  const todayIdx = new Date().getDay() === 0 ? 6 : new Date().getDay() - 1;
+  const g = document.getElementById('week-grid');
+  g.innerHTML = WEEK.map((d, i) => `
+    <div class="day-cell ${i===todayIdx?'today':''} ${i===selectedDay?'selected':''}" onclick="selectDay(${i})">
+      <div class="dc-label">${d.day}</div>
+      <div class="dc-dot type-${d.type}"></div>
+    </div>
+  `).join('');
+  updateDayDetail();
+}
+
+function selectDay(i) {
+  selectedDay = i;
+  document.querySelectorAll('.day-cell').forEach((c,j) => {
+    c.classList.toggle('selected', j===i);
+  });
+  updateDayDetail();
+}
+
+function updateDayDetail() {
+  const d = WEEK[selectedDay];
+  const typeColors = { cardio:'badge-teal', fuerza:'badge-blue', activo:'badge-amber', descanso:'badge-blue' };
+  const typeLabels = { cardio:'CARDIO', fuerza:'FUERZA', activo:'ACTIVO', descanso:'DESCANSO' };
+  document.getElementById('dd-title').textContent = d.name;
+  const type = document.getElementById('dd-type');
+  type.textContent = typeLabels[d.type];
+  type.className = 'dtype ' + typeColors[d.type];
+  type.style.cssText += ';display:inline-block;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:800;letter-spacing:.5px;';
+  document.getElementById('dd-info').textContent = d.title + ' — ' + d.info;
+  document.getElementById('dd-exlist').innerHTML = d.exs.map(e =>
+    `<div class="ex-pill">${e}</div>`
+  ).join('');
+}
+
+function buildPhases() {
+  const c = document.getElementById('phases-list');
+  c.innerHTML = PHASES.map(p => `
+    <div class="ex-item">
+      <div class="ex-icon" style="font-size:14px;font-weight:900;color:var(--${p.color})">${p.weeks}</div>
+      <div class="ex-info">
+        <div class="ex-name">${p.title}</div>
+        <div class="ex-detail">${p.desc}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ─── CHECKLIST ───────────────────────────────────────────────────── */
+function buildChecklist() {
+  buildCheckSection('check-morning', CHECKS.morning, 'morning');
+  buildCheckSection('check-afternoon', CHECKS.afternoon, 'afternoon');
+  buildCheckSection('check-evening', CHECKS.evening, 'evening');
+  updateRings();
+}
+
+function buildCheckSection(containerId, items, prefix) {
+  const c = document.getElementById(containerId);
+  c.innerHTML = items.map((item, i) => {
+    const key = prefix + '_' + i;
+    const done = !!checkState[key];
+    return `
+      <div class="check-item ${done?'done':''}" id="ci-${key}" onclick="toggleCheck('${key}', '${item.replace(/'/g,"\\'")}')">
+        <div class="check-box">${done?'✓':''}</div>
+        <div class="check-label">${item}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function toggleCheck(key) {
+  checkState[key] = !checkState[key];
+  const el = document.getElementById('ci-'+key);
+  if (el) {
+    el.classList.toggle('done', checkState[key]);
+    el.querySelector('.check-box').textContent = checkState[key] ? '✓' : '';
+  }
+  localStorage.setItem('checks_'+todayKey(), JSON.stringify(checkState));
+  updateRings();
+}
+
+function updateRings() {
+  const total = Object.values(CHECKS).flat().length;
+  const done = Object.keys(checkState).filter(k => checkState[k]).length;
+  const pct = Math.round((done/total)*100);
+  const dash = 138.2;
+  const offset = dash - (dash * pct / 100);
+
+  [document.getElementById('ring-circle'), document.getElementById('ring2')].forEach(r => {
+    if (r) r.style.strokeDashoffset = offset;
+  });
+  document.getElementById('ring-pct').textContent = pct + '%';
+  document.getElementById('ring2-pct').textContent = pct + '%';
+  document.getElementById('check-status').textContent = pct === 100 ? '¡Día completado! 🎉' : `${done} de ${total} hábitos completados`;
+  document.getElementById('check2-status').textContent = pct === 100 ? '¡Día completado! 🎉' : `${done} de ${total} hábitos completados`;
+}
+
+function resetChecks() {
+  if (!confirm('¿Reiniciar el checklist de hoy?')) return;
+  checkState = {};
+  localStorage.setItem('checks_'+todayKey(), '{}');
+  buildChecklist();
+}
+
+/* ─── TODAY WORKOUT ──────────────────────────────────────────────── */
+function buildTodayWorkout() {
+  const todayIdx = new Date().getDay() === 0 ? 6 : new Date().getDay() - 1;
+  const d = WEEK[todayIdx];
+  document.getElementById('tw-ico').textContent = d.type === 'cardio' ? '🏃' : d.type === 'fuerza' ? '💪' : d.type === 'activo' ? '🚶' : '😴';
+  document.getElementById('tw-title').textContent = d.title;
+  const tw = document.getElementById('tw-type');
+  tw.textContent = d.type.toUpperCase();
+  const colors = { cardio:'badge-teal', fuerza:'badge-blue', activo:'badge-amber', descanso:'badge-red' };
+  tw.className = 'badge ' + (colors[d.type]||'badge-teal');
+  document.getElementById('tw-content').innerHTML = '<b style="color:var(--white)">' + d.info + '</b><br><br>' +
+    d.exs.map(e => '<div style="padding:4px 0;border-bottom:1px solid rgba(255,255,255,.05)">' + e + '</div>').join('');
+}
+
+/* ─── WEIGHT ─────────────────────────────────────────────────────── */
+function saveWeight() {
+  const val = parseFloat(document.getElementById('peso-input').value);
+  if (!val || val < 40 || val > 250) { alert('Ingresa un peso válido'); return; }
+  const entry = { date: new Date().toLocaleDateString('es-EC'), val };
+  weightHistory.push(entry);
+  localStorage.setItem('weightHistory', JSON.stringify(weightHistory));
+  currentPeso = val;
+  document.getElementById('peso-input').value = '';
+  updateWeightDisplay();
+  document.getElementById('q-peso').textContent = val.toFixed(1);
+}
+
+function updateWeightDisplay() {
+  const initial = 94, goal = 79;
+  const curr = currentPeso;
+  document.getElementById('curr-peso').textContent = curr.toFixed(1);
+  const lost = initial - curr;
+  const remaining = curr - goal;
+  document.getElementById('peso-delta').textContent =
+    lost > 0 ? `¡Bajaste ${lost.toFixed(1)} kg! · Faltan ${Math.max(0,remaining).toFixed(1)} kg` : `Meta: ${goal} kg · Faltan ${remaining.toFixed(1)} kg`;
+  const pct = Math.min(100, Math.round(((initial-curr)/(initial-goal))*100));
+  document.getElementById('peso-bar').style.width = Math.max(0,pct) + '%';
+
+  const hist = document.getElementById('weight-history');
+  if (weightHistory.length === 0) {
+    hist.innerHTML = '<div style="padding:16px;text-align:center;color:var(--muted);font-size:13px;">¡Empieza a registrar hoy!</div>';
+    return;
+  }
+  hist.innerHTML = [...weightHistory].reverse().slice(0,10).map((e, i, arr) => {
+    const prev = arr[i+1];
+    const delta = prev ? (e.val - prev.val).toFixed(1) : null;
+    const deltaHtml = delta ? `<span class="h-delta" style="color:${delta<0?'var(--green)':'var(--red)'}">${delta>0?'+':''}${delta} kg</span>` : '';
+    return `<div class="history-item"><span class="h-date">${e.date}</span>${deltaHtml}<span class="h-val">${e.val} kg</span></div>`;
+  }).join('');
+}
+
+/* ─── TOPBAR DATE ─────────────────────────────────────────────────── */
+function updateTopbar() {
+  const days = ['DOM','LUN','MAR','MIÉ','JUE','VIE','SÁB'];
+  const d = new Date();
+  document.getElementById('today-badge').textContent = days[d.getDay()] + ' ' + d.getDate();
+}
+
+/* ─── PWA INSTALL ─────────────────────────────────────────────────── */
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (!localStorage.getItem('pwa-dismissed')) {
+    setTimeout(() => document.getElementById('install-banner').classList.add('show'), 2000);
+  }
+});
+
+document.getElementById('ib-install').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('install-banner').classList.remove('show');
+});
+
+document.getElementById('ib-dismiss').addEventListener('click', () => {
+  document.getElementById('install-banner').classList.remove('show');
+  localStorage.setItem('pwa-dismissed', '1');
+});
+
+/* ─── INIT ────────────────────────────────────────────────────────── */
+window.addEventListener('load', () => {
+  buildExList('cardio-list', CARDIO, '✅', 'badge-green');
+  buildExList('fuerza-list', FUERZA, '✅', 'badge-green');
+  buildExList('precaucion-list', PRECAUCION, '⚠️', 'badge-amber');
+  buildProhibList();
+  buildWeekGrid();
+  buildPhases();
+  buildChecklist();
+  buildTodayWorkout();
+  updateTopbar();
+  updateWeightDisplay();
+
+  setTimeout(() => {
+    const s = document.getElementById('splash');
+    s.classList.add('hide');
+    setTimeout(() => s.remove(), 400);
+  }, 1200);
+});
+</script>
+</body>
+</html>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+</script>
